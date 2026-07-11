@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GrowEasy AI CSV Importer</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,Helvetica,sans-serif;
+}
+
+body{
+    background:#f4f6f9;
+}
+
+.container{
+    width:700px;
+    margin:50px auto;
+    background:#fff;
+    border-radius:15px;
+    box-shadow:0 5px 20px rgba(0,0,0,.15);
+    padding:30px;
+}
+
+h2{
+    margin-bottom:10px;
+    color:#333;
+}
+
+p{
+    color:#666;
+    margin-bottom:20px;
+}
+
+.upload-box{
+    border:2px dashed #cfd8dc;
+    border-radius:12px;
+    padding:40px;
+    text-align:center;
+    background:#fafafa;
+}
+
+.upload-box:hover{
+    background:#f5f5f5;
+}
+
+.upload-box img{
+    width:60px;
+    margin-bottom:10px;
+}
+
+input[type=file]{
+    display:none;
+}
+
+.choose-btn{
+    display:inline-block;
+    margin-top:15px;
+    padding:12px 25px;
+    background:#ff7b54;
+    color:white;
+    border-radius:8px;
+    cursor:pointer;
+}
+
+.fileName{
+    margin-top:15px;
+    color:#444;
+    font-weight:bold;
+}
+
+button{
+    margin-top:20px;
+    width:100%;
+    padding:15px;
+    border:none;
+    background:#ff7b54;
+    color:white;
+    font-size:16px;
+    border-radius:8px;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#ff6238;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:20px;
+}
+
+th{
+    background:#ff7b54;
+    color:white;
+    padding:10px;
+}
+
+td{
+    padding:8px;
+    border-bottom:1px solid #ddd;
+    font-size:13px;
+}
+
+pre{
+    background:#222;
+    color:#0f0;
+    padding:15px;
+    margin-top:20px;
+    border-radius:10px;
+    max-height:250px;
+    overflow:auto;
+}
+</style>
+
+</head>
+<body>
+
+<div class="container">
+
+<h2>Import Leads via CSV</h2>
+
+<p>Upload a CSV file to import leads into your CRM.</p>
+
+<div class="upload-box">
+
+<h3>📤 Drop your CSV here</h3>
+
+<p>or</p>
+
+<label class="choose-btn">
+Choose CSV
+<input type="file" id="file" accept=".csv">
+</label>
+
+<div class="fileName" id="fileName">
+No file selected
+</div>
+
+</div>
+
+<button onclick="upload()">Upload File</button>
+
+<div id="preview"></div>
+
+<pre id="output"></pre>
+
+</div>
+
+<script>
+
+document.getElementById("file").addEventListener("change",function(){
+
+if(this.files.length>0){
+
+document.getElementById("fileName").innerHTML=this.files[0].name;
+
+}
+
+});
+
+async function upload(){
+
+const file=document.getElementById("file").files[0];
+
+if(!file){
+
+alert("Select CSV");
+
+return;
+
+}
+
+const formData=new FormData();
+
+formData.append("file",file);
+
+document.getElementById("output").innerHTML="Uploading...";
+
+const response=await fetch("http://localhost:4000/api/import",{
+
+method:"POST",
+
+body:formData
+
+});
+
+const data=await response.json();
+
+document.getElementById("output").innerHTML=
+JSON.stringify(data,null,2);
+
+if (data.records) {
+
+const columns = [
+"created_at",
+"name",
+"email",
+"mobile_without_country_code",
+"city",
+"crm_status"
+];
+
+let html = `
+<div style="overflow-x:auto;margin-top:20px;">
+<table>
+<thead>
+<tr>`;
+
+columns.forEach(col=>{
+html += `<th>${col.replaceAll("_"," ").toUpperCase()}</th>`;
+});
+
+html += `</tr></thead><tbody>`;
+
+data.records.forEach(row=>{
+
+html += "<tr>";
+
+columns.forEach(col=>{
+
+html += `<td>${row[col] || ""}</td>`;
+
+});
+
+html += "</tr>";
+
+});
+
+html += "</tbody></table></div>";
+
+document.getElementById("preview").innerHTML = html;
+
+document.getElementById("output").style.display="none";
+
+}
+
+}
+
+</script>
+
+</body>
+</html>
